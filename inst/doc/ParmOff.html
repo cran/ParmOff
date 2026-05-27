@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>ParmOff: Powerful Parameter Passing</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">ParmOff: Powerful Parameter Passing</h1>
+
+
+
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p><code>ParmOff</code> solves a common pain point in R programming: you
+have a large named vector or list of parameters, and you want to call a
+function with only the subset it understands — without writing
+boilerplate code to select, rename, clamp, or transform arguments by
+hand.</p>
+<p>A typical workflow looks like this:</p>
+<ol style="list-style-type: decimal">
+<li>You collect a set of named parameters (e.g. from an optimiser, a
+configuration file, or a fit result).</li>
+<li>The target function only uses <em>some</em> of those parameters, and
+you may want to restrict, rename, log-transform, or bound them before
+the call.</li>
+<li><code>ParmOff</code> handles all of that in a single, composable
+call.</li>
+</ol>
+<p>Processing steps happen in this fixed order:</p>
+<ol style="list-style-type: decimal">
+<li>Strip a prefix/suffix from argument names
+(<code>.strip</code>).</li>
+<li>Merge <code>...</code> into <code>.args</code>, with
+<code>.args</code> taking precedence on name conflicts.</li>
+<li>Clamp arguments to minimum / maximum values (<code>.lower</code>,
+<code>.upper</code>) — <em>before</em> de-logging when
+<code>.bound_raw = TRUE</code> (default), <em>after</em> when
+<code>.bound_raw = FALSE</code>.</li>
+<li>De-log arguments stored in log₁₀ space (<code>.logged</code>).</li>
+<li>Restrict to a named subset (<code>.use_args</code>).</li>
+<li>Remove named arguments (<code>.rem_args</code>).</li>
+<li>Drop arguments not in the function’s formals unless the function
+accepts <code>...</code> and <code>.pass_dots = TRUE</code>.</li>
+<li>Optionally add functional argument constraints with
+<code>.constrain</code>.</li>
+<li>Call the function or return the processed argument list
+(<code>.return</code>).</li>
+</ol>
+<hr />
+</div>
+<div id="the-basics" class="section level2">
+<h2>1 The basics</h2>
+<div id="dropping-extra-arguments-automatically" class="section level3">
+<h3>1.1 Dropping extra arguments automatically</h3>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, z) x <span class="sc">*</span> y <span class="sc">+</span> z</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="co"># &#39;t&#39; is not a formal of model — ParmOff silently drops it</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>params <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>, <span class="at">z =</span> <span class="dv">3</span>, <span class="at">t =</span> <span class="dv">4</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">ParmOff</span>(model, params)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div>
+</div>
+<div id="named-vector-vs.-named-list" class="section level3">
+<h3>1.2 Named vector vs. named list</h3>
+<p>Both work. A named vector is coerced to a list element-by-element,
+which is fine as long as all values share a common type. Use a named
+list when values have mixed types.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># Named numeric vector</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">c</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">3</span>, <span class="at">z =</span> <span class="dv">1</span>))</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; [1] 7</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co"># Named list — preferred when types differ</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">2</span><span class="dt">L</span>, <span class="at">y =</span> <span class="fl">3.0</span>, <span class="at">z =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; [1] 7</span></span></code></pre></div>
+</div>
+<div id="mixing-.args-and-..." class="section level3">
+<h3>1.3 Mixing <code>.args</code> and <code>...</code></h3>
+<p>Arguments passed via <code>...</code> are merged with
+<code>.args</code>, but <code>.args</code> always wins on
+duplicates.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># z is in .args; the conflicting z in ... is ignored</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>, <span class="at">z =</span> <span class="dv">3</span>), <span class="at">z =</span> <span class="dv">99</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co"># z is missing from .args but supplied via ...</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>), <span class="at">z =</span> <span class="dv">3</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="selecting-and-removing-arguments" class="section level2">
+<h2>2 Selecting and removing arguments</h2>
+<div id="use_args-allowlist" class="section level3">
+<h3>2.1 <code>.use_args</code> — allowlist</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) x <span class="sc">+</span> y</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co"># Only x and y are passed; the extra z never reaches f</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">ParmOff</span>(f, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">3</span>, <span class="at">z =</span> <span class="dv">99</span>), <span class="at">.use_args =</span> <span class="fu">c</span>(<span class="st">&quot;x&quot;</span>, <span class="st">&quot;y&quot;</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div>
+</div>
+<div id="rem_args-blocklist" class="section level3">
+<h3>2.2 <code>.rem_args</code> — blocklist</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Remove z before passing; f receives x and y only</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>f_xyz <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>, <span class="at">z =</span> <span class="dv">3</span>) x <span class="sc">*</span> y <span class="sc">+</span> z</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">ParmOff</span>(f_xyz, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">3</span>, <span class="at">z =</span> <span class="dv">99</span>), <span class="at">.rem_args =</span> <span class="st">&quot;z&quot;</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [1] 9</span></span></code></pre></div>
+</div>
+<div id="combining-both" class="section level3">
+<h3>2.3 Combining both</h3>
+<p><code>.use_args</code> is applied first (keep only these), then
+<code>.rem_args</code> (remove these from what’s left).</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># Keep x, y, z — then remove z</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">ParmOff</span>(f, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">2</span>, <span class="at">y =</span> <span class="dv">3</span>, <span class="at">z =</span> <span class="dv">99</span>, <span class="at">w =</span> <span class="dv">0</span>),</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>        <span class="at">.use_args =</span> <span class="fu">c</span>(<span class="st">&quot;x&quot;</span>, <span class="st">&quot;y&quot;</span>, <span class="st">&quot;z&quot;</span>), <span class="at">.rem_args =</span> <span class="st">&quot;z&quot;</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="stripping-name-prefixes-suffixes" class="section level2">
+<h2>3 Stripping name prefixes / suffixes</h2>
+<p>When parameters come from an optimiser or a configuration system they
+often carry a common prefix. <code>.strip</code> is a regex applied to
+all argument names via <code>sub()</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># A parameter vector from, say, a Bayesian sampler with a &quot;fit.&quot; prefix</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>fit_params <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">fit.x =</span> <span class="dv">1</span>, <span class="at">fit.y =</span> <span class="dv">2</span>, <span class="at">fit.z =</span> <span class="dv">3</span>, <span class="at">fit.t =</span> <span class="dv">4</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">ParmOff</span>(model, fit_params, <span class="at">.strip =</span> <span class="st">&quot;fit</span><span class="sc">\\</span><span class="st">.&quot;</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div>
+<p><code>.strip</code> happens <em>before</em> filtering, so
+<code>.use_args</code> / <code>.rem_args</code> work on the
+post-stripped names.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">ParmOff</span>(f, <span class="fu">list</span>(<span class="at">p.x =</span> <span class="dv">2</span>, <span class="at">p.y =</span> <span class="dv">3</span>, <span class="at">p.z =</span> <span class="dv">99</span>),</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>        <span class="at">.strip =</span> <span class="st">&quot;p</span><span class="sc">\\</span><span class="st">.&quot;</span>, <span class="at">.use_args =</span> <span class="fu">c</span>(<span class="st">&quot;x&quot;</span>, <span class="st">&quot;y&quot;</span>))</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div>
+<hr />
+</div>
+<div id="log-transformed-parameters-.logged" class="section level2">
+<h2>4 Log-transformed parameters (<code>.logged</code>)</h2>
+<p>Optimisers work best when parameters live on an unbounded real line.
+Scale parameters (standard deviations, amplitudes, etc.) are naturally
+expressed in log₁₀ space during fitting. <code>.logged</code> names
+arguments that are stored as log₁₀ values and should be back-transformed
+before being passed to the target function.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># y is stored as log10(2) ≈ 0.301; 10^0.301 ≈ 2</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="fu">log10</span>(<span class="dv">2</span>), <span class="at">z =</span> <span class="dv">3</span>), <span class="at">.logged =</span> <span class="st">&quot;y&quot;</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># Both x and y are in log10 space</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">1</span>, <span class="at">z =</span> <span class="dv">3</span>), <span class="at">.logged =</span> <span class="fu">c</span>(<span class="st">&quot;x&quot;</span>, <span class="st">&quot;y&quot;</span>))</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt; [1] 103</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co"># x = 10^1 = 10, y = 10^1 = 10 → 10*10 + 3 = 103</span></span></code></pre></div>
+<hr />
+</div>
+<div id="bounding-parameters-.lower-.upper" class="section level2">
+<h2>5 Bounding parameters (<code>.lower</code>,
+<code>.upper</code>)</h2>
+<p><code>.lower</code> and <code>.upper</code> are named numeric vectors
+(or lists) that clamp individual arguments. Only names present in the
+current argument list are affected; extra names in the bound vectors are
+silently ignored.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># Clamp y upward, z downward</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="fl">0.1</span>, <span class="at">z =</span> <span class="dv">15</span>),</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>        <span class="at">.lower =</span> <span class="fu">c</span>(<span class="at">y =</span> <span class="dv">1</span>), <span class="at">.upper =</span> <span class="fu">c</span>(<span class="at">z =</span> <span class="dv">10</span>))</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt; [1] 11</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co"># y was 0.1, clamped to 1  → 1*1 + 10 = 11</span></span></code></pre></div>
+<div id="bound_raw-true-default-bounds-in-log₁₀-space" class="section level3">
+<h3>5.1 <code>.bound_raw = TRUE</code> (default) — bounds in log₁₀
+space</h3>
+<p>When parameters are log-transformed, you usually want to express
+bounds in the <em>same</em> space as the optimiser sees them — i.e. in
+log₁₀ units. The default <code>bound_raw = TRUE</code> applies bounds
+<em>before</em> de-logging.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># y is in log10 space; clamp to [-1, 1] before back-transforming</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="co"># log10(y) clamped to 1 → 10^1 = 10</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>, <span class="at">z =</span> <span class="dv">3</span>),</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>        <span class="at">.logged =</span> <span class="st">&quot;y&quot;</span>, <span class="at">.lower =</span> <span class="fu">c</span>(<span class="at">y =</span> <span class="sc">-</span><span class="dv">1</span>), <span class="at">.upper =</span> <span class="fu">c</span>(<span class="at">y =</span> <span class="dv">1</span>))</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#&gt; [1] 13</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co"># Result: 1 * 10 + 3 = 13</span></span></code></pre></div>
+</div>
+<div id="bound_raw-false-bounds-in-real-space" class="section level3">
+<h3>5.2 <code>.bound_raw = FALSE</code> — bounds in real space</h3>
+<p>When you instead want to bound the <em>physical</em> value after
+back-transformation, set <code>.bound_raw = FALSE</code>.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="co"># y = 2 (log10) → 10^2 = 100; upper 5 (real) → clamp to 5</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="co"># Result: 1 * 5 + 3 = 8</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="fu">ParmOff</span>(model, <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>, <span class="at">z =</span> <span class="dv">3</span>),</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>        <span class="at">.logged =</span> <span class="st">&quot;y&quot;</span>, <span class="at">.upper =</span> <span class="fu">c</span>(<span class="at">y =</span> <span class="dv">5</span>), <span class="at">.bound_raw =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt; [1] 8</span></span></code></pre></div>
+</div>
+<div id="the-underlying-parmlim-helpers" class="section level3">
+<h3>5.3 The underlying <code>ParmLim*</code> helpers</h3>
+<p>Internally, <code>ParmOff</code> uses three helper functions:</p>
+<ul>
+<li><code>ParmLimLo(x, lower)</code> for lower clamping,</li>
+<li><code>ParmLimHi(x, upper)</code> for upper clamping,</li>
+<li><code>ParmLimBoth(x, lower, upper)</code> for both in sequence.</li>
+</ul>
+<p>These helpers are fully recursive, so they work on nested list
+structures of arbitrary depth — not just simple vectors. The key
+matching rules are:</p>
+<p><strong>Bound is a named list</strong> — each child of <code>x</code>
+is matched by name. Children with no matching name are left unchanged,
+so you only need to specify bounds for the parameters you care
+about.</p>
+<p><strong>Bound is a scalar or atomic vector</strong> — broadcast to
+every leaf in the tree, regardless of nesting depth.</p>
+<p><strong>Bound is a named atomic vector and <code>x</code> is a named
+atomic vector</strong> — elements are aligned by name; unmatched
+elements of <code>x</code> are left unchanged.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="co"># Named vector: partial named bound — only &#39;a&#39; is clamped</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">ParmLimLo</span>(<span class="fu">c</span>(<span class="at">a =</span> <span class="sc">-</span><span class="dv">5</span>, <span class="at">b =</span> <span class="dv">10</span>, <span class="at">c =</span> <span class="dv">3</span>), <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">a =</span> <span class="dv">0</span>))</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="co">#&gt;  a  b  c </span></span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="co">#&gt;  0 10  3</span></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="co"># Named vectors: both lower and upper, leaving c untouched</span></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="fu">ParmLimBoth</span>(<span class="fu">c</span>(<span class="at">a =</span> <span class="sc">-</span><span class="dv">5</span>, <span class="at">b =</span> <span class="dv">10</span>, <span class="at">c =</span> <span class="dv">3</span>),</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>            <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">a =</span> <span class="dv">0</span>),</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>            <span class="at">upper =</span> <span class="fu">c</span>(<span class="at">b =</span> <span class="dv">7</span>))</span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co">#&gt; a b c </span></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="co">#&gt; 0 7 3</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="co"># Partial named-list bound: only supply bounds for the children you need</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">a =</span> <span class="sc">-</span><span class="dv">1</span>, <span class="at">b =</span> <span class="dv">5</span>, <span class="at">c =</span> <span class="sc">-</span><span class="dv">3</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="fu">ParmLimLo</span>(x, <span class="at">lower =</span> <span class="fu">list</span>(<span class="at">a =</span> <span class="dv">0</span>, <span class="at">c =</span> <span class="dv">0</span>))  <span class="co"># b is left unchanged</span></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co">#&gt; $a</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a><span class="co">#&gt; $b</span></span>
+<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span>
+<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a><span class="co">#&gt; $c</span></span>
+<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="co"># Scalar broadcast: one value applied to every leaf, regardless of nesting</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>deep <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">p =</span> <span class="fu">list</span>(<span class="at">q =</span> <span class="fu">list</span>(<span class="at">r =</span> <span class="sc">-</span><span class="dv">5</span>, <span class="at">s =</span> <span class="dv">20</span>), <span class="at">t =</span> <span class="dv">3</span>), <span class="at">u =</span> <span class="sc">-</span><span class="dv">1</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="fu">ParmLimBoth</span>(deep, <span class="at">lower =</span> <span class="dv">0</span>, <span class="at">upper =</span> <span class="dv">10</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="co">#&gt; $p</span></span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="co">#&gt; $p$q</span></span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="co">#&gt; $p$q$r</span></span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; $p$q$s</span></span>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a><span class="co">#&gt; $p$t</span></span>
+<span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-16"><a href="#cb16-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-17"><a href="#cb16-17" tabindex="-1"></a><span class="co">#&gt; $u</span></span>
+<span id="cb16-18"><a href="#cb16-18" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="co"># Deep partial bound: supply bounds only at the levels you need</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">ParmLimBoth</span>(deep,</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>  <span class="at">lower =</span> <span class="fu">list</span>(<span class="at">p =</span> <span class="fu">list</span>(<span class="at">q =</span> <span class="fu">list</span>(<span class="at">r =</span> <span class="dv">0</span>), <span class="at">t =</span> <span class="dv">0</span>), <span class="at">u =</span> <span class="dv">0</span>),</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>  <span class="at">upper =</span> <span class="fu">list</span>(<span class="at">p =</span> <span class="fu">list</span>(<span class="at">q =</span> <span class="fu">list</span>(<span class="at">s =</span> <span class="dv">10</span>), <span class="at">t =</span> <span class="dv">5</span>))</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>)</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a><span class="co">#&gt; $p</span></span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a><span class="co">#&gt; $p$q</span></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="co">#&gt; $p$q$r</span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="co">#&gt; $p$q$s</span></span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
+<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a><span class="co">#&gt; $p$t</span></span>
+<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb17-18"><a href="#cb17-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb17-19"><a href="#cb17-19" tabindex="-1"></a><span class="co">#&gt; $u</span></span>
+<span id="cb17-20"><a href="#cb17-20" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb17-21"><a href="#cb17-21" tabindex="-1"></a><span class="co"># p$q$r: 0  (was -5)       p$q$s: 10 (was 20)</span></span>
+<span id="cb17-22"><a href="#cb17-22" tabindex="-1"></a><span class="co"># p$t:   3  (unchanged)    u:     0  (was -1)</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="logunlog-helpers-parmlog-parmunlog" class="section level2">
+<h2>6 Log/unlog helpers (<code>ParmLog</code> /
+<code>ParmUnLog</code>)</h2>
+<p><code>ParmOff</code> delegates all log-transformation work to two
+standalone helpers that can also be used directly:</p>
+<ul>
+<li><code>ParmLog(x, logged, log_type = &#39;log10&#39;)</code> — applies a
+forward log transformation to selected elements of <code>x</code>.</li>
+<li><code>ParmUnLog(x, logged, log_type = &#39;log10&#39;)</code> — applies the
+inverse transformation (what <code>.logged</code> inside
+<code>ParmOff</code> does).</li>
+</ul>
+<p>Both accept the same flexible <code>logged</code> selector that
+<code>ParmOff</code>’s <code>.logged</code> accepts:</p>
+<ul>
+<li><strong>character vector</strong> — transform elements whose names
+match.</li>
+<li><strong>logical vector</strong> — transform elements where the flag
+is <code>TRUE</code> (must be the same length as <code>x</code>).</li>
+</ul>
+<p>The <code>log_type</code> argument controls the flavour of the
+transformation:</p>
+<ul>
+<li><code>&#39;log10&#39;</code> (default) — <code>log10()</code> /
+<code>10^x</code></li>
+<li><code>&#39;ln&#39;</code> — <code>log()</code> / <code>exp()</code></li>
+</ul>
+<p>The shape of each element (matrix, array, vector) is always preserved
+because the helpers use <code>lapply</code> internally and R’s log/exp
+functions respect dimensions.</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>params <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">amplitude =</span> <span class="dv">100</span>, <span class="at">scale =</span> <span class="dv">10</span>, <span class="at">offset =</span> <span class="dv">3</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="co"># Forward-transform two parameters to log10 space</span></span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>logged_params <span class="ot">&lt;-</span> <span class="fu">ParmLog</span>(params, <span class="at">logged =</span> <span class="fu">c</span>(<span class="st">&quot;amplitude&quot;</span>, <span class="st">&quot;scale&quot;</span>))</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>logged_params</span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a><span class="co">#&gt; $amplitude</span></span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="co">#&gt; $scale</span></span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a><span class="co">#&gt; $offset</span></span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb18-14"><a href="#cb18-14" tabindex="-1"></a></span>
+<span id="cb18-15"><a href="#cb18-15" tabindex="-1"></a><span class="co"># Back-transform them</span></span>
+<span id="cb18-16"><a href="#cb18-16" tabindex="-1"></a><span class="fu">ParmUnLog</span>(logged_params, <span class="at">logged =</span> <span class="fu">c</span>(<span class="st">&quot;amplitude&quot;</span>, <span class="st">&quot;scale&quot;</span>))</span>
+<span id="cb18-17"><a href="#cb18-17" tabindex="-1"></a><span class="co">#&gt; $amplitude</span></span>
+<span id="cb18-18"><a href="#cb18-18" tabindex="-1"></a><span class="co">#&gt; [1] 100</span></span>
+<span id="cb18-19"><a href="#cb18-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-20"><a href="#cb18-20" tabindex="-1"></a><span class="co">#&gt; $scale</span></span>
+<span id="cb18-21"><a href="#cb18-21" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
+<span id="cb18-22"><a href="#cb18-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb18-23"><a href="#cb18-23" tabindex="-1"></a><span class="co">#&gt; $offset</span></span>
+<span id="cb18-24"><a href="#cb18-24" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="co"># Logical-vector selector: transform the first two elements</span></span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">ParmUnLog</span>(<span class="fu">list</span>(<span class="at">a =</span> <span class="dv">2</span>, <span class="at">b =</span> <span class="dv">1</span>, <span class="at">c =</span> <span class="dv">5</span>), <span class="at">logged =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>))</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="co">#&gt; $a</span></span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="co">#&gt; [1] 100</span></span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a><span class="co">#&gt; $b</span></span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
+<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a><span class="co">#&gt; $c</span></span>
+<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span>
+<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a><span class="co"># a = 10^2 = 100, b = 10^1 = 10, c unchanged</span></span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="co"># Natural-log flavour</span></span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="fu">ParmLog</span>(<span class="fu">list</span>(<span class="at">sigma =</span> <span class="fu">exp</span>(<span class="dv">3</span>), <span class="at">mu =</span> <span class="dv">0</span>), <span class="at">logged =</span> <span class="st">&quot;sigma&quot;</span>, <span class="at">log_type =</span> <span class="st">&#39;ln&#39;</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="co">#&gt; $sigma</span></span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a><span class="co">#&gt; $mu</span></span>
+<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb20-8"><a href="#cb20-8" tabindex="-1"></a><span class="co"># sigma = log(exp(3)) = 3</span></span></code></pre></div>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="co"># Matrix elements retain their shape</span></span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>mat_params <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">cov =</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">100</span>), <span class="dv">2</span>, <span class="dv">2</span>), <span class="at">mu =</span> <span class="dv">5</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>out <span class="ot">&lt;-</span> <span class="fu">ParmLog</span>(mat_params, <span class="at">logged =</span> <span class="st">&quot;cov&quot;</span>)</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>out<span class="sc">$</span>cov   <span class="co"># still a 2×2 matrix, values are log10 of originals</span></span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2]</span></span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="co">#&gt; [1,]    2 -Inf</span></span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a><span class="co">#&gt; [2,] -Inf    2</span></span></code></pre></div>
+<hr />
+</div>
+<div id="functional-argument-constraints" class="section level2">
+<h2>7 Functional argument constraints</h2>
+<p>Sometimes it is necessary to apply additional constraints to input
+arguments. This is especially true when they represent parameters with
+phsyical relationship, like property <code>y</code> always has to be
+double <code>y</code>:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>model_ex <span class="ot">=</span> <span class="cf">function</span>(x,y,z){x <span class="sc">*</span> y <span class="sc">+</span> z}</span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>input <span class="ot">=</span> <span class="fu">c</span>(<span class="at">x=</span><span class="dv">1</span>, <span class="at">y=</span><span class="dv">2</span>, <span class="at">z=</span><span class="dv">3</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a></span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="fu">ParmOff</span>(model_ex, input, <span class="at">.logged=</span><span class="st">&#39;y&#39;</span>, <span class="at">.lower=</span><span class="fu">list</span>(<span class="at">y=</span><span class="dv">0</span>), <span class="at">.upper=</span><span class="fu">list</span>(<span class="at">y=</span><span class="dv">1</span>), <span class="at">.return=</span><span class="st">&#39;args&#39;</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a><span class="co">#&gt; $current_args</span></span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a><span class="co">#&gt; $current_args$x</span></span>
+<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a><span class="co">#&gt; $current_args$y</span></span>
+<span id="cb22-10"><a href="#cb22-10" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
+<span id="cb22-11"><a href="#cb22-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-12"><a href="#cb22-12" tabindex="-1"></a><span class="co">#&gt; $current_args$z</span></span>
+<span id="cb22-13"><a href="#cb22-13" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb22-14"><a href="#cb22-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-15"><a href="#cb22-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-16"><a href="#cb22-16" tabindex="-1"></a><span class="co">#&gt; $ignore_args</span></span>
+<span id="cb22-17"><a href="#cb22-17" tabindex="-1"></a><span class="co">#&gt; named list()</span></span>
+<span id="cb22-18"><a href="#cb22-18" tabindex="-1"></a></span>
+<span id="cb22-19"><a href="#cb22-19" tabindex="-1"></a><span class="co">#Make y constrained to be 2*x:</span></span>
+<span id="cb22-20"><a href="#cb22-20" tabindex="-1"></a>constrain_func <span class="ot">=</span> <span class="cf">function</span>(x, y, z){<span class="fu">list</span>(<span class="at">x=</span>x, <span class="at">y =</span> <span class="dv">2</span> <span class="sc">*</span> x, <span class="at">z=</span>z)}</span>
+<span id="cb22-21"><a href="#cb22-21" tabindex="-1"></a><span class="fu">ParmOff</span>(model_ex, input, <span class="at">.logged=</span><span class="st">&#39;y&#39;</span>, <span class="at">.lower=</span><span class="fu">list</span>(<span class="at">y=</span><span class="dv">0</span>), <span class="at">.upper=</span><span class="fu">list</span>(<span class="at">y=</span><span class="dv">1</span>),</span>
+<span id="cb22-22"><a href="#cb22-22" tabindex="-1"></a>  <span class="at">.constrain=</span>constrain_func, <span class="at">.return=</span><span class="st">&#39;args&#39;</span>)</span>
+<span id="cb22-23"><a href="#cb22-23" tabindex="-1"></a><span class="co">#&gt; $current_args</span></span>
+<span id="cb22-24"><a href="#cb22-24" tabindex="-1"></a><span class="co">#&gt; $current_args$x</span></span>
+<span id="cb22-25"><a href="#cb22-25" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb22-26"><a href="#cb22-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-27"><a href="#cb22-27" tabindex="-1"></a><span class="co">#&gt; $current_args$y</span></span>
+<span id="cb22-28"><a href="#cb22-28" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb22-29"><a href="#cb22-29" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-30"><a href="#cb22-30" tabindex="-1"></a><span class="co">#&gt; $current_args$z</span></span>
+<span id="cb22-31"><a href="#cb22-31" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb22-32"><a href="#cb22-32" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-33"><a href="#cb22-33" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb22-34"><a href="#cb22-34" tabindex="-1"></a><span class="co">#&gt; $ignore_args</span></span>
+<span id="cb22-35"><a href="#cb22-35" tabindex="-1"></a><span class="co">#&gt; named list()</span></span></code></pre></div>
+<p>Note how <code>y</code> goes from being 10 to being 2. Constraints
+are executed as the very last act before our target function
+(<code>.func</code>) is called.</p>
+<hr />
+</div>
+<div id="real-world-example-fitting-a-normal-distribution-with-optim" class="section level2">
+<h2>8 Real-world example: fitting a Normal distribution with
+<code>optim</code></h2>
+<p>A common pattern is to fit a parametric model using
+<code>optim</code>. The parameter vector passed to the objective
+function needs to be forwarded cleanly to the likelihood function, with
+scale parameters back-transformed from log space.</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>data_obs <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">200</span>, <span class="at">mean =</span> <span class="dv">5</span>, <span class="at">sd =</span> <span class="dv">2</span>)</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a></span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a><span class="co"># Negative log-likelihood; &#39;sd&#39; is optimised in log10 space</span></span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>neg_ll <span class="ot">&lt;-</span> <span class="cf">function</span>(par, data) {</span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>  <span class="sc">-</span><span class="fu">sum</span>(<span class="fu">dnorm</span>(data, <span class="at">mean =</span> par[<span class="st">&quot;mean&quot;</span>], <span class="at">sd =</span> <span class="dv">10</span><span class="sc">^</span>par[<span class="st">&quot;log_sd&quot;</span>], <span class="at">log =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>}</span>
+<span id="cb23-8"><a href="#cb23-8" tabindex="-1"></a></span>
+<span id="cb23-9"><a href="#cb23-9" tabindex="-1"></a><span class="co"># Starting values: mean ~ 0, log10(sd) ~ 0 (i.e. sd ~ 1)</span></span>
+<span id="cb23-10"><a href="#cb23-10" tabindex="-1"></a>start <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">mean =</span> <span class="dv">0</span>, <span class="at">log_sd =</span> <span class="dv">0</span>)</span>
+<span id="cb23-11"><a href="#cb23-11" tabindex="-1"></a>fit   <span class="ot">&lt;-</span> <span class="fu">optim</span>(start, neg_ll, <span class="at">data =</span> data_obs, <span class="at">method =</span> <span class="st">&quot;BFGS&quot;</span>)</span>
+<span id="cb23-12"><a href="#cb23-12" tabindex="-1"></a></span>
+<span id="cb23-13"><a href="#cb23-13" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Estimated mean  :&quot;</span>, <span class="fu">round</span>(fit<span class="sc">$</span>par[<span class="st">&quot;mean&quot;</span>],   <span class="dv">3</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb23-14"><a href="#cb23-14" tabindex="-1"></a><span class="co">#&gt; Estimated mean  : 4.945</span></span>
+<span id="cb23-15"><a href="#cb23-15" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Estimated sd    :&quot;</span>, <span class="fu">round</span>(<span class="dv">10</span><span class="sc">^</span>fit<span class="sc">$</span>par[<span class="st">&quot;log_sd&quot;</span>], <span class="dv">3</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb23-16"><a href="#cb23-16" tabindex="-1"></a><span class="co">#&gt; Estimated sd    : 1.944</span></span></code></pre></div>
+<p>Now suppose we want to evaluate the model at the fitted parameters
+using <code>ParmOff</code>. The fitted vector uses the internal name
+<code>log_sd</code>, but <code>dnorm</code> expects <code>sd</code>. We
+can strip the <code>log_</code> prefix and de-log in one step:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>fitted_par <span class="ot">&lt;-</span> fit<span class="sc">$</span>par  <span class="co"># named c(mean=..., log_sd=...)</span></span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a><span class="co"># strip &quot;log_&quot; prefix → names become mean, sd</span></span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a><span class="co"># de-log &quot;sd&quot;        → 10^log_sd</span></span>
+<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a>ll_val <span class="ot">&lt;-</span> <span class="fu">ParmOff</span>(</span>
+<span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a>  <span class="cf">function</span>(mean, sd) <span class="fu">sum</span>(<span class="fu">dnorm</span>(data_obs, mean, sd, <span class="at">log =</span> <span class="cn">TRUE</span>)),</span>
+<span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a>  fitted_par,</span>
+<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>  <span class="at">.strip  =</span> <span class="st">&quot;log_&quot;</span>,</span>
+<span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a>  <span class="at">.logged =</span> <span class="st">&quot;sd&quot;</span></span>
+<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a>)</span>
+<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Log-likelihood at fitted parameters:&quot;</span>, <span class="fu">round</span>(ll_val, <span class="dv">2</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a><span class="co">#&gt; Log-likelihood at fitted parameters: -416.77</span></span></code></pre></div>
+<hr />
+</div>
+<div id="complex-example-multi-component-galaxy-surface-brightness-fitting" class="section level2">
+<h2>9 Complex example: multi-component galaxy surface-brightness
+fitting</h2>
+<p>A realistic scientific use case: fitting a galaxy image with a
+multi-component model where different parameters have different
+transformations and constraints.</p>
+<p>We simulate a simplified galaxy model with two components — a Sérsic
+bulge and an exponential disc — each described by a handful of
+parameters. The fitting uses <code>optim</code>, and several parameters
+are optimised in log space; bounds keep them physically sensible.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="co"># Sérsic profile I(r) = I0 * exp(-b_n * ((r/Re)^(1/n) - 1))</span></span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a><span class="co"># For simplicity we integrate along a 1-D radial profile</span></span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a></span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>sersic <span class="ot">&lt;-</span> <span class="cf">function</span>(r, I0, Re, n) {</span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>  bn <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> n <span class="sc">-</span> <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>   <span class="co"># approximation valid for n &gt; 0.5</span></span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a>  I0 <span class="sc">*</span> <span class="fu">exp</span>(<span class="sc">-</span>bn <span class="sc">*</span> ((r <span class="sc">/</span> Re)<span class="sc">^</span>(<span class="dv">1</span> <span class="sc">/</span> n) <span class="sc">-</span> <span class="dv">1</span>))</span>
+<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a>}</span>
+<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a></span>
+<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a><span class="co"># Exponential disc: I(r) = I0d * exp(-r / Rd)</span></span>
+<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a>disc <span class="ot">&lt;-</span> <span class="cf">function</span>(r, I0d, Rd) I0d <span class="sc">*</span> <span class="fu">exp</span>(<span class="sc">-</span>r <span class="sc">/</span> Rd)</span>
+<span id="cb25-11"><a href="#cb25-11" tabindex="-1"></a></span>
+<span id="cb25-12"><a href="#cb25-12" tabindex="-1"></a><span class="co"># Combined profile</span></span>
+<span id="cb25-13"><a href="#cb25-13" tabindex="-1"></a>galaxy_profile <span class="ot">&lt;-</span> <span class="cf">function</span>(r, I0, Re, n, I0d, Rd) {</span>
+<span id="cb25-14"><a href="#cb25-14" tabindex="-1"></a>  <span class="fu">sersic</span>(r, I0, Re, n) <span class="sc">+</span> <span class="fu">disc</span>(r, I0d, Rd)</span>
+<span id="cb25-15"><a href="#cb25-15" tabindex="-1"></a>}</span>
+<span id="cb25-16"><a href="#cb25-16" tabindex="-1"></a></span>
+<span id="cb25-17"><a href="#cb25-17" tabindex="-1"></a><span class="co"># Simulate &quot;observed&quot; data</span></span>
+<span id="cb25-18"><a href="#cb25-18" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">7</span>)</span>
+<span id="cb25-19"><a href="#cb25-19" tabindex="-1"></a>r_grid  <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.1</span>, <span class="dv">10</span>, <span class="at">length.out =</span> <span class="dv">60</span>)</span>
+<span id="cb25-20"><a href="#cb25-20" tabindex="-1"></a>true_par <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">I0 =</span> <span class="dv">100</span>, <span class="at">Re =</span> <span class="dv">2</span>, <span class="at">n =</span> <span class="dv">4</span>, <span class="at">I0d =</span> <span class="dv">50</span>, <span class="at">Rd =</span> <span class="dv">3</span>)</span>
+<span id="cb25-21"><a href="#cb25-21" tabindex="-1"></a>obs      <span class="ot">&lt;-</span> <span class="fu">galaxy_profile</span>(r_grid, <span class="at">I0 =</span> <span class="dv">100</span>, <span class="at">Re =</span> <span class="dv">2</span>, <span class="at">n =</span> <span class="dv">4</span>, <span class="at">I0d =</span> <span class="dv">50</span>, <span class="at">Rd =</span> <span class="dv">3</span>) <span class="sc">*</span></span>
+<span id="cb25-22"><a href="#cb25-22" tabindex="-1"></a>              <span class="fu">exp</span>(<span class="fu">rnorm</span>(<span class="dv">60</span>, <span class="dv">0</span>, <span class="fl">0.01</span>))   <span class="co"># 1 % Gaussian scatter in log space</span></span>
+<span id="cb25-23"><a href="#cb25-23" tabindex="-1"></a></span>
+<span id="cb25-24"><a href="#cb25-24" tabindex="-1"></a><span class="co"># Chi-squared objective — parameters in &quot;fit space&quot;:</span></span>
+<span id="cb25-25"><a href="#cb25-25" tabindex="-1"></a><span class="co">#   log10(I0), log10(Re), n (linear), log10(I0d), log10(Rd)</span></span>
+<span id="cb25-26"><a href="#cb25-26" tabindex="-1"></a><span class="co"># Bounds:  I0 in [1,1e4], Re in [0.1,20], n in [0.5,8],</span></span>
+<span id="cb25-27"><a href="#cb25-27" tabindex="-1"></a><span class="co">#          I0d in [1,1e4], Rd in [0.1,20]</span></span>
+<span id="cb25-28"><a href="#cb25-28" tabindex="-1"></a></span>
+<span id="cb25-29"><a href="#cb25-29" tabindex="-1"></a>fit_bounds_lower <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">log10_I0 =</span> <span class="dv">0</span>,    <span class="at">log10_Re =</span> <span class="sc">-</span><span class="dv">1</span>,   <span class="at">n =</span> <span class="fl">0.5</span>,</span>
+<span id="cb25-30"><a href="#cb25-30" tabindex="-1"></a>                      <span class="at">log10_I0d =</span> <span class="dv">0</span>,   <span class="at">log10_Rd =</span> <span class="sc">-</span><span class="dv">1</span>)</span>
+<span id="cb25-31"><a href="#cb25-31" tabindex="-1"></a>fit_bounds_upper <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">log10_I0 =</span> <span class="dv">4</span>,    <span class="at">log10_Re =</span>  <span class="fu">log10</span>(<span class="dv">20</span>), <span class="at">n =</span> <span class="dv">8</span>,</span>
+<span id="cb25-32"><a href="#cb25-32" tabindex="-1"></a>                      <span class="at">log10_I0d =</span> <span class="dv">4</span>,   <span class="at">log10_Rd =</span>  <span class="fu">log10</span>(<span class="dv">20</span>))</span>
+<span id="cb25-33"><a href="#cb25-33" tabindex="-1"></a></span>
+<span id="cb25-34"><a href="#cb25-34" tabindex="-1"></a><span class="co"># Objective function — par is named in &quot;log/linear fit space&quot;</span></span>
+<span id="cb25-35"><a href="#cb25-35" tabindex="-1"></a>chi_sq <span class="ot">&lt;-</span> <span class="cf">function</span>(par, r, obs, lower, upper) {</span>
+<span id="cb25-36"><a href="#cb25-36" tabindex="-1"></a>  <span class="co"># Clamp to bounds (ParmOff does this too, but optim L-BFGS-B handles it here)</span></span>
+<span id="cb25-37"><a href="#cb25-37" tabindex="-1"></a>  <span class="co"># par &lt;- pmax(pmin(par, upper[names(par)]), lower[names(par)])</span></span>
+<span id="cb25-38"><a href="#cb25-38" tabindex="-1"></a></span>
+<span id="cb25-39"><a href="#cb25-39" tabindex="-1"></a>  <span class="co"># Use ParmOff to back-transform and forward to galaxy_profile</span></span>
+<span id="cb25-40"><a href="#cb25-40" tabindex="-1"></a>  model_val <span class="ot">&lt;-</span> <span class="fu">ParmOff</span>(</span>
+<span id="cb25-41"><a href="#cb25-41" tabindex="-1"></a>    galaxy_profile,</span>
+<span id="cb25-42"><a href="#cb25-42" tabindex="-1"></a>    <span class="at">.args   =</span> <span class="fu">as.list</span>(par),</span>
+<span id="cb25-43"><a href="#cb25-43" tabindex="-1"></a>    <span class="at">.strip  =</span> <span class="st">&quot;log10_&quot;</span>,          <span class="co"># log10_I0 -&gt; I0, log10_Re -&gt; Re, etc.</span></span>
+<span id="cb25-44"><a href="#cb25-44" tabindex="-1"></a>    <span class="at">.logged =</span> <span class="fu">c</span>(<span class="st">&quot;I0&quot;</span>, <span class="st">&quot;Re&quot;</span>, <span class="st">&quot;I0d&quot;</span>, <span class="st">&quot;Rd&quot;</span>),  <span class="co"># back-transform these four</span></span>
+<span id="cb25-45"><a href="#cb25-45" tabindex="-1"></a>    <span class="at">r       =</span> r                  <span class="co"># extra arg via ...</span></span>
+<span id="cb25-46"><a href="#cb25-46" tabindex="-1"></a>  )</span>
+<span id="cb25-47"><a href="#cb25-47" tabindex="-1"></a>  <span class="fu">sum</span>((<span class="fu">log</span>(obs) <span class="sc">-</span> <span class="fu">log</span>(model_val))<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb25-48"><a href="#cb25-48" tabindex="-1"></a>}</span>
+<span id="cb25-49"><a href="#cb25-49" tabindex="-1"></a></span>
+<span id="cb25-50"><a href="#cb25-50" tabindex="-1"></a>start_fit <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">log10_I0 =</span> <span class="fl">1.5</span>, <span class="at">log10_Re =</span> <span class="dv">0</span>, <span class="at">n =</span> <span class="dv">2</span>,</span>
+<span id="cb25-51"><a href="#cb25-51" tabindex="-1"></a>               <span class="at">log10_I0d =</span> <span class="fl">1.5</span>, <span class="at">log10_Rd =</span> <span class="fl">0.3</span>)</span>
+<span id="cb25-52"><a href="#cb25-52" tabindex="-1"></a></span>
+<span id="cb25-53"><a href="#cb25-53" tabindex="-1"></a>fit_gal <span class="ot">&lt;-</span> <span class="fu">optim</span>(</span>
+<span id="cb25-54"><a href="#cb25-54" tabindex="-1"></a>  start_fit, chi_sq,</span>
+<span id="cb25-55"><a href="#cb25-55" tabindex="-1"></a>  <span class="at">r =</span> r_grid, <span class="at">obs =</span> obs,</span>
+<span id="cb25-56"><a href="#cb25-56" tabindex="-1"></a>  <span class="at">lower =</span> fit_bounds_lower, <span class="at">upper =</span> fit_bounds_upper,</span>
+<span id="cb25-57"><a href="#cb25-57" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;L-BFGS-B&quot;</span></span>
+<span id="cb25-58"><a href="#cb25-58" tabindex="-1"></a>)</span>
+<span id="cb25-59"><a href="#cb25-59" tabindex="-1"></a></span>
+<span id="cb25-60"><a href="#cb25-60" tabindex="-1"></a><span class="co"># Recover physical parameters</span></span>
+<span id="cb25-61"><a href="#cb25-61" tabindex="-1"></a>recovered <span class="ot">&lt;-</span> <span class="fu">ParmOff</span>(</span>
+<span id="cb25-62"><a href="#cb25-62" tabindex="-1"></a>  <span class="cf">function</span>(log10_I0, log10_Re, n, log10_I0d, log10_Rd)</span>
+<span id="cb25-63"><a href="#cb25-63" tabindex="-1"></a>    <span class="fu">c</span>(<span class="at">I0 =</span> <span class="dv">10</span><span class="sc">^</span>log10_I0, <span class="at">Re =</span> <span class="dv">10</span><span class="sc">^</span>log10_Re, <span class="at">n =</span> n,</span>
+<span id="cb25-64"><a href="#cb25-64" tabindex="-1"></a>      <span class="at">I0d =</span> <span class="dv">10</span><span class="sc">^</span>log10_I0d, <span class="at">Rd =</span> <span class="dv">10</span><span class="sc">^</span>log10_Rd),</span>
+<span id="cb25-65"><a href="#cb25-65" tabindex="-1"></a>  <span class="fu">as.list</span>(fit_gal<span class="sc">$</span>par)</span>
+<span id="cb25-66"><a href="#cb25-66" tabindex="-1"></a>)</span>
+<span id="cb25-67"><a href="#cb25-67" tabindex="-1"></a></span>
+<span id="cb25-68"><a href="#cb25-68" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;True   :&quot;</span>, <span class="fu">paste</span>(<span class="fu">names</span>(true_par), <span class="fu">round</span>(true_par, <span class="dv">2</span>), <span class="at">sep =</span> <span class="st">&quot;=&quot;</span>, <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb25-69"><a href="#cb25-69" tabindex="-1"></a><span class="co">#&gt; True   : I0=100, Re=2, n=4, I0d=50, Rd=3</span></span>
+<span id="cb25-70"><a href="#cb25-70" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Fitted :&quot;</span>, <span class="fu">paste</span>(<span class="fu">names</span>(recovered), <span class="fu">round</span>(recovered, <span class="dv">2</span>), <span class="at">sep =</span> <span class="st">&quot;=&quot;</span>, <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb25-71"><a href="#cb25-71" tabindex="-1"></a><span class="co">#&gt; Fitted : I0=83.55, Re=2.23, n=4.26, I0d=47.94, Rd=2.84</span></span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="co">#We can then re-produce the best fit profile easily and compare:</span></span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>model_val <span class="ot">&lt;-</span> <span class="fu">ParmOff</span>(</span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>    galaxy_profile,</span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a>    <span class="at">.args   =</span> fit_gal<span class="sc">$</span>par,</span>
+<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a>    <span class="at">.strip  =</span> <span class="st">&quot;log10_&quot;</span>,          <span class="co"># log10_I0 -&gt; I0, log10_Re -&gt; Re, etc.</span></span>
+<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a>    <span class="at">.logged =</span> <span class="fu">c</span>(<span class="st">&quot;I0&quot;</span>, <span class="st">&quot;Re&quot;</span>, <span class="st">&quot;I0d&quot;</span>, <span class="st">&quot;Rd&quot;</span>),  <span class="co"># back-transform these four</span></span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a>    <span class="at">r       =</span> r_grid                  <span class="co"># extra arg via ...</span></span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a>  )</span>
+<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="fu">magplot</span>(r_grid, obs, <span class="at">type=</span><span class="st">&#39;l&#39;</span>, <span class="at">log=</span><span class="st">&#39;xy&#39;</span>, <span class="at">xlab=</span><span class="st">&#39;Rad&#39;</span>, <span class="at">ylab=</span><span class="st">&#39;Intensity&#39;</span>, <span class="at">lwd=</span><span class="dv">5</span>)</span>
+<span id="cb26-11"><a href="#cb26-11" tabindex="-1"></a><span class="fu">lines</span>(r_grid, model_val, <span class="at">col=</span><span class="st">&#39;lightgreen&#39;</span>, <span class="at">lwd=</span><span class="dv">3</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>Key points illustrated:</p>
+<ul>
+<li><code>.strip = &quot;log10_&quot;</code> renames fit-space parameters back to
+the names <code>galaxy_profile</code> expects.</li>
+<li><code>.logged</code> back-transforms four of the five parameters
+without touching <code>n</code>.</li>
+<li>The extra argument <code>r</code> is injected cleanly via
+<code>...</code> without polluting the parameter vector.</li>
+<li>Bounds are handled by <code>optim</code>’s <code>L-BFGS-B</code>
+here, but <code>ParmOff</code>’s <code>.lower</code> /
+<code>.upper</code> could alternatively enforce them inside the
+objective.</li>
+</ul>
+<hr />
+</div>
+<div id="using-.return-args-for-debugging" class="section level2">
+<h2>10 Using <code>.return = &#39;args&#39;</code> for debugging</h2>
+<p>When things go wrong it is useful to inspect exactly which arguments
+<code>ParmOff</code> would pass.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">ParmOff</span>(</span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>  model,</span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>, <span class="at">z =</span> <span class="dv">3</span>, <span class="at">t =</span> <span class="dv">99</span>),</span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>  <span class="at">.return =</span> <span class="st">&quot;args&quot;</span></span>
+<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a>)</span>
+<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Arguments that WILL be passed:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb27-8"><a href="#cb27-8" tabindex="-1"></a><span class="co">#&gt; Arguments that WILL be passed:</span></span>
+<span id="cb27-9"><a href="#cb27-9" tabindex="-1"></a><span class="fu">print</span>(result<span class="sc">$</span>current_args)</span>
+<span id="cb27-10"><a href="#cb27-10" tabindex="-1"></a><span class="co">#&gt; $x</span></span>
+<span id="cb27-11"><a href="#cb27-11" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb27-12"><a href="#cb27-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb27-13"><a href="#cb27-13" tabindex="-1"></a><span class="co">#&gt; $y</span></span>
+<span id="cb27-14"><a href="#cb27-14" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb27-15"><a href="#cb27-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb27-16"><a href="#cb27-16" tabindex="-1"></a><span class="co">#&gt; $z</span></span>
+<span id="cb27-17"><a href="#cb27-17" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb27-18"><a href="#cb27-18" tabindex="-1"></a></span>
+<span id="cb27-19"><a href="#cb27-19" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Arguments that were IGNORED:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb27-20"><a href="#cb27-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb27-21"><a href="#cb27-21" tabindex="-1"></a><span class="co">#&gt; Arguments that were IGNORED:</span></span>
+<span id="cb27-22"><a href="#cb27-22" tabindex="-1"></a><span class="fu">print</span>(result<span class="sc">$</span>ignore_args)</span>
+<span id="cb27-23"><a href="#cb27-23" tabindex="-1"></a><span class="co">#&gt; $t</span></span>
+<span id="cb27-24"><a href="#cb27-24" tabindex="-1"></a><span class="co">#&gt; [1] 99</span></span></code></pre></div>
+<hr />
+</div>
+<div id="verbose-debugging-.verbose" class="section level2">
+<h2>11 Verbose debugging (<code>.verbose</code>)</h2>
+<p>Setting <code>.verbose = TRUE</code> activates diagnostic output at
+three levels:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Argument selection</strong> — names of arguments that will
+be passed to the function and those that will be ignored (the existing
+<code>.verbose</code> behaviour).</li>
+<li><strong>Limit clamping</strong> — for each argument that is actually
+changed by <code>.lower</code> or <code>.upper</code>, a message reports
+the parameter name and its before/after values.</li>
+<li><strong>De-logging</strong> — for each argument transformed by
+<code>.logged</code>, a message reports the parameter name and its
+before/after values.</li>
+</ol>
+<p>All three levels fire from a single <code>.verbose = TRUE</code> flag
+on <code>ParmOff</code>. The same flag can also be passed directly to
+the standalone helpers <code>ParmLimLo</code>, <code>ParmLimHi</code>,
+<code>ParmLimBoth</code>, <code>ParmLog</code>, and
+<code>ParmUnLog</code>.</p>
+<p>Output is only emitted when the value actually changes, and only for
+elements that are reasonably small: scalars, vectors of length ≤ 20, or
+matrices of size ≤ 10 × 10. Larger structures are silently skipped to
+avoid flooding the console.</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y, z) x <span class="sc">*</span> y <span class="sc">+</span> z</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a><span class="co"># x is below its lower bound, y is above its upper bound</span></span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a><span class="co"># z is in log10 space and will be de-logged</span></span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a><span class="fu">ParmOff</span>(model,</span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>        <span class="fu">list</span>(<span class="at">x =</span> <span class="sc">-</span><span class="dv">1</span>, <span class="at">y =</span> <span class="dv">20</span>, <span class="at">z =</span> <span class="dv">1</span>),</span>
+<span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a>        <span class="at">.lower  =</span> <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">0</span>),</span>
+<span id="cb28-8"><a href="#cb28-8" tabindex="-1"></a>        <span class="at">.upper  =</span> <span class="fu">list</span>(<span class="at">y =</span> <span class="dv">10</span>),</span>
+<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a>        <span class="at">.logged =</span> <span class="st">&quot;z&quot;</span>,</span>
+<span id="cb28-10"><a href="#cb28-10" tabindex="-1"></a>        <span class="at">.verbose =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb28-11"><a href="#cb28-11" tabindex="-1"></a><span class="co">#&gt; Lower limit imposed on &#39;x&#39;</span></span>
+<span id="cb28-12"><a href="#cb28-12" tabindex="-1"></a><span class="co">#&gt;   before: -1</span></span>
+<span id="cb28-13"><a href="#cb28-13" tabindex="-1"></a><span class="co">#&gt;   after:  0</span></span>
+<span id="cb28-14"><a href="#cb28-14" tabindex="-1"></a><span class="co">#&gt; Upper limit imposed on &#39;y&#39;</span></span>
+<span id="cb28-15"><a href="#cb28-15" tabindex="-1"></a><span class="co">#&gt;   before: 20</span></span>
+<span id="cb28-16"><a href="#cb28-16" tabindex="-1"></a><span class="co">#&gt;   after:  10</span></span>
+<span id="cb28-17"><a href="#cb28-17" tabindex="-1"></a><span class="co">#&gt; ParmUnLog (10^x) applied to &#39;z&#39;</span></span>
+<span id="cb28-18"><a href="#cb28-18" tabindex="-1"></a><span class="co">#&gt;   before: 1</span></span>
+<span id="cb28-19"><a href="#cb28-19" tabindex="-1"></a><span class="co">#&gt;   after:  10</span></span>
+<span id="cb28-20"><a href="#cb28-20" tabindex="-1"></a><span class="co">#&gt; Used arguments:</span></span>
+<span id="cb28-21"><a href="#cb28-21" tabindex="-1"></a><span class="co">#&gt; x y z</span></span>
+<span id="cb28-22"><a href="#cb28-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb28-23"><a href="#cb28-23" tabindex="-1"></a><span class="co">#&gt; Ignored arguments:</span></span>
+<span id="cb28-24"><a href="#cb28-24" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
+<span id="cb28-25"><a href="#cb28-25" tabindex="-1"></a><span class="co"># Messages emitted (multi-line format):</span></span>
+<span id="cb28-26"><a href="#cb28-26" tabindex="-1"></a><span class="co">#   Lower limit imposed on &#39;x&#39;</span></span>
+<span id="cb28-27"><a href="#cb28-27" tabindex="-1"></a><span class="co">#     before: -1</span></span>
+<span id="cb28-28"><a href="#cb28-28" tabindex="-1"></a><span class="co">#     after:  0</span></span>
+<span id="cb28-29"><a href="#cb28-29" tabindex="-1"></a><span class="co">#   Upper limit imposed on &#39;y&#39;</span></span>
+<span id="cb28-30"><a href="#cb28-30" tabindex="-1"></a><span class="co">#     before: 20</span></span>
+<span id="cb28-31"><a href="#cb28-31" tabindex="-1"></a><span class="co">#     after:  10</span></span>
+<span id="cb28-32"><a href="#cb28-32" tabindex="-1"></a><span class="co">#   ParmUnLog (10^x) applied to &#39;z&#39;</span></span>
+<span id="cb28-33"><a href="#cb28-33" tabindex="-1"></a><span class="co">#     before: 1</span></span>
+<span id="cb28-34"><a href="#cb28-34" tabindex="-1"></a><span class="co">#     after:  10</span></span>
+<span id="cb28-35"><a href="#cb28-35" tabindex="-1"></a><span class="co">#   Used arguments:</span></span>
+<span id="cb28-36"><a href="#cb28-36" tabindex="-1"></a><span class="co">#   x y z</span></span>
+<span id="cb28-37"><a href="#cb28-37" tabindex="-1"></a><span class="co">#</span></span>
+<span id="cb28-38"><a href="#cb28-38" tabindex="-1"></a><span class="co">#   Ignored arguments:</span></span>
+<span id="cb28-39"><a href="#cb28-39" tabindex="-1"></a><span class="co"># (blank — no ignored arguments)</span></span>
+<span id="cb28-40"><a href="#cb28-40" tabindex="-1"></a><span class="co"># Result: 0 * 10 + 10 = 10</span></span></code></pre></div>
+<p>You can also call the helpers directly with
+<code>verbose = TRUE</code> to inspect individual transformations
+without going through <code>ParmOff</code>:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a><span class="co"># Lower limit</span></span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a><span class="fu">ParmLimLo</span>(<span class="fu">list</span>(<span class="at">alpha =</span> <span class="sc">-</span><span class="fl">0.5</span>, <span class="at">beta =</span> <span class="dv">2</span>), <span class="at">lower =</span> <span class="fu">list</span>(<span class="at">alpha =</span> <span class="dv">0</span>), <span class="at">verbose =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a><span class="co">#&gt; Lower limit imposed on &#39;alpha&#39;</span></span>
+<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a><span class="co">#&gt;   before: -0.5</span></span>
+<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a><span class="co">#&gt;   after:  0</span></span>
+<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a><span class="co">#&gt; $alpha</span></span>
+<span id="cb29-7"><a href="#cb29-7" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb29-8"><a href="#cb29-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb29-9"><a href="#cb29-9" tabindex="-1"></a><span class="co">#&gt; $beta</span></span>
+<span id="cb29-10"><a href="#cb29-10" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb29-11"><a href="#cb29-11" tabindex="-1"></a></span>
+<span id="cb29-12"><a href="#cb29-12" tabindex="-1"></a><span class="co"># Upper limit</span></span>
+<span id="cb29-13"><a href="#cb29-13" tabindex="-1"></a><span class="fu">ParmLimHi</span>(<span class="fu">list</span>(<span class="at">sigma =</span> <span class="dv">100</span>, <span class="at">mu =</span> <span class="dv">5</span>), <span class="at">upper =</span> <span class="fu">list</span>(<span class="at">sigma =</span> <span class="dv">50</span>), <span class="at">verbose =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb29-14"><a href="#cb29-14" tabindex="-1"></a><span class="co">#&gt; Upper limit imposed on &#39;sigma&#39;</span></span>
+<span id="cb29-15"><a href="#cb29-15" tabindex="-1"></a><span class="co">#&gt;   before: 100</span></span>
+<span id="cb29-16"><a href="#cb29-16" tabindex="-1"></a><span class="co">#&gt;   after:  50</span></span>
+<span id="cb29-17"><a href="#cb29-17" tabindex="-1"></a><span class="co">#&gt; $sigma</span></span>
+<span id="cb29-18"><a href="#cb29-18" tabindex="-1"></a><span class="co">#&gt; [1] 50</span></span>
+<span id="cb29-19"><a href="#cb29-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb29-20"><a href="#cb29-20" tabindex="-1"></a><span class="co">#&gt; $mu</span></span>
+<span id="cb29-21"><a href="#cb29-21" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span>
+<span id="cb29-22"><a href="#cb29-22" tabindex="-1"></a></span>
+<span id="cb29-23"><a href="#cb29-23" tabindex="-1"></a><span class="co"># Forward log (e.g. before passing to an optimiser)</span></span>
+<span id="cb29-24"><a href="#cb29-24" tabindex="-1"></a><span class="fu">ParmLog</span>(<span class="fu">list</span>(<span class="at">amplitude =</span> <span class="dv">500</span>, <span class="at">index =</span> <span class="fl">1.5</span>), <span class="at">logged =</span> <span class="st">&quot;amplitude&quot;</span>, <span class="at">verbose =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb29-25"><a href="#cb29-25" tabindex="-1"></a><span class="co">#&gt; ParmLog (log10) applied to &#39;amplitude&#39;</span></span>
+<span id="cb29-26"><a href="#cb29-26" tabindex="-1"></a><span class="co">#&gt;   before: 500</span></span>
+<span id="cb29-27"><a href="#cb29-27" tabindex="-1"></a><span class="co">#&gt;   after:  2.69897</span></span>
+<span id="cb29-28"><a href="#cb29-28" tabindex="-1"></a><span class="co">#&gt; $amplitude</span></span>
+<span id="cb29-29"><a href="#cb29-29" tabindex="-1"></a><span class="co">#&gt; [1] 2.69897</span></span>
+<span id="cb29-30"><a href="#cb29-30" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb29-31"><a href="#cb29-31" tabindex="-1"></a><span class="co">#&gt; $index</span></span>
+<span id="cb29-32"><a href="#cb29-32" tabindex="-1"></a><span class="co">#&gt; [1] 1.5</span></span>
+<span id="cb29-33"><a href="#cb29-33" tabindex="-1"></a></span>
+<span id="cb29-34"><a href="#cb29-34" tabindex="-1"></a><span class="co"># De-log</span></span>
+<span id="cb29-35"><a href="#cb29-35" tabindex="-1"></a><span class="fu">ParmUnLog</span>(<span class="fu">list</span>(<span class="at">amplitude =</span> <span class="fl">2.7</span>, <span class="at">index =</span> <span class="fl">1.5</span>), <span class="at">logged =</span> <span class="st">&quot;amplitude&quot;</span>, <span class="at">verbose =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb29-36"><a href="#cb29-36" tabindex="-1"></a><span class="co">#&gt; ParmUnLog (10^x) applied to &#39;amplitude&#39;</span></span>
+<span id="cb29-37"><a href="#cb29-37" tabindex="-1"></a><span class="co">#&gt;   before: 2.7</span></span>
+<span id="cb29-38"><a href="#cb29-38" tabindex="-1"></a><span class="co">#&gt;   after:  501.1872</span></span>
+<span id="cb29-39"><a href="#cb29-39" tabindex="-1"></a><span class="co">#&gt; $amplitude</span></span>
+<span id="cb29-40"><a href="#cb29-40" tabindex="-1"></a><span class="co">#&gt; [1] 501.1872</span></span>
+<span id="cb29-41"><a href="#cb29-41" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb29-42"><a href="#cb29-42" tabindex="-1"></a><span class="co">#&gt; $index</span></span>
+<span id="cb29-43"><a href="#cb29-43" tabindex="-1"></a><span class="co">#&gt; [1] 1.5</span></span></code></pre></div>
+<div id="when-is-verbose-useful" class="section level3">
+<h3>When is verbose useful?</h3>
+<p>The verbose flag is designed for subtle debugging situations where it
+is not obvious whether bounds or log transformations are firing. Common
+scenarios:</p>
+<ul>
+<li>An optimiser is converging to a boundary value and you want to
+confirm that a bound is actually clamping the parameter.</li>
+<li>A parameter value looks unexpectedly large or small after de-logging
+and you want to trace the before/after.</li>
+<li>You are building up a complex multi-step <code>ParmOff</code> call
+and want to verify each transformation step.</li>
+</ul>
+<p>Because verbose output uses <code>message()</code> it is easy to
+suppress in production code (<code>suppressMessages(...)</code>) or
+capture for logging
+(<code>withCallingHandlers(..., message = ...)</code>).</p>
+<hr />
+</div>
+</div>
+<div id="performance-note" class="section level2">
+<h2>12 Performance note</h2>
+<p>For trivially fast functions, <code>ParmOff</code>’s bookkeeping adds
+measurable overhead. It is designed for functions that take at least
+tens of milliseconds to run. For inner loops over fast functions, set
+<code>.check = FALSE</code> to skip the <code>checkmate</code>
+validation pass.</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>arg_list <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">2</span>, <span class="at">z =</span> <span class="dv">3</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a><span class="co"># Baseline: direct call</span></span>
+<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a><span class="fu">system.time</span>(<span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e4</span>) <span class="fu">model</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a></span>
+<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a><span class="co"># do.call</span></span>
+<span id="cb30-7"><a href="#cb30-7" tabindex="-1"></a><span class="fu">system.time</span>(<span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e4</span>) <span class="fu">do.call</span>(model, arg_list))</span>
+<span id="cb30-8"><a href="#cb30-8" tabindex="-1"></a></span>
+<span id="cb30-9"><a href="#cb30-9" tabindex="-1"></a><span class="co"># ParmOff with full checking</span></span>
+<span id="cb30-10"><a href="#cb30-10" tabindex="-1"></a><span class="fu">system.time</span>(<span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e4</span>) <span class="fu">ParmOff</span>(model, arg_list))</span>
+<span id="cb30-11"><a href="#cb30-11" tabindex="-1"></a></span>
+<span id="cb30-12"><a href="#cb30-12" tabindex="-1"></a><span class="co"># ParmOff without checking (closer to do.call overhead)</span></span>
+<span id="cb30-13"><a href="#cb30-13" tabindex="-1"></a><span class="fu">system.time</span>(<span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e4</span>) <span class="fu">ParmOff</span>(model, arg_list, <span class="at">.check =</span> <span class="cn">FALSE</span>))</span></code></pre></div>
+<hr />
+</div>
+<div id="quick-reference-table" class="section level2">
+<h2>13 Quick-reference table</h2>
+<table>
+<colgroup>
+<col width="42%" />
+<col width="23%" />
+<col width="34%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.func</code></td>
+<td>function</td>
+<td>Target function to call</td>
+</tr>
+<tr class="even">
+<td><code>.args</code></td>
+<td>list / named vector</td>
+<td>Arguments to consider passing</td>
+</tr>
+<tr class="odd">
+<td><code>.use_args</code></td>
+<td>character vector</td>
+<td>Allowlist of argument names</td>
+</tr>
+<tr class="even">
+<td><code>.rem_args</code></td>
+<td>character vector</td>
+<td>Blocklist of argument names</td>
+</tr>
+<tr class="odd">
+<td><code>.strip</code></td>
+<td>string (regex)</td>
+<td>Regex stripped from all argument names</td>
+</tr>
+<tr class="even">
+<td><code>.lower</code></td>
+<td>named numeric / list</td>
+<td>Lower bounds per argument</td>
+</tr>
+<tr class="odd">
+<td><code>.upper</code></td>
+<td>named numeric / list</td>
+<td>Upper bounds per argument</td>
+</tr>
+<tr class="even">
+<td><code>.bound_raw</code></td>
+<td>logical</td>
+<td>Apply bounds before (<code>TRUE</code>) or after
+(<code>FALSE</code>) de-logging</td>
+</tr>
+<tr class="odd">
+<td><code>.logged</code></td>
+<td>character or logical vector</td>
+<td>Arguments stored in log₁₀ space (character: match by name; logical:
+TRUE positions de-logged; must equal <code>length(.args)</code>); see
+also <code>ParmUnLog</code></td>
+</tr>
+<tr class="even">
+<td><code>.constrain</code></td>
+<td>a function to achieve additional argument constraints</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>.pass_dots</code></td>
+<td>logical</td>
+<td>Pass unmatched args through <code>...</code> in
+<code>.func</code></td>
+</tr>
+<tr class="even">
+<td><code>.return</code></td>
+<td><code>&#39;function&#39;</code>|<code>&#39;args&#39;</code></td>
+<td>Return call result or processed argument list</td>
+</tr>
+<tr class="odd">
+<td><code>.check</code></td>
+<td>logical</td>
+<td>Enable/disable checkmate input validation</td>
+</tr>
+<tr class="even">
+<td><code>.quote</code></td>
+<td>logical</td>
+<td>Passed to <code>do.call(quote=)</code></td>
+</tr>
+<tr class="odd">
+<td><code>.envir</code></td>
+<td>environment</td>
+<td>Passed to <code>do.call(envir=)</code></td>
+</tr>
+<tr class="even">
+<td><code>.verbose</code></td>
+<td>logical</td>
+<td>Print used/ignored args and forward verbose flag to
+<code>ParmLimLo</code>, <code>ParmLimHi</code>, <code>ParmUnLog</code>
+(before/after values for each changed parameter)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Standalone helpers</strong></p>
+<table>
+<colgroup>
+<col width="52%" />
+<col width="47%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ParmLog(x, logged, log_type, verbose)</code></td>
+<td>Forward-log selected list elements (<code>&#39;log10&#39;</code>,
+<code>&#39;ln&#39;</code>, or <code>&#39;log2&#39;</code>)</td>
+</tr>
+<tr class="even">
+<td><code>ParmUnLog(x, logged, log_type, verbose)</code></td>
+<td>Inverse-log selected list elements (<code>&#39;log10&#39;</code>,
+<code>&#39;ln&#39;</code>, or <code>&#39;log2&#39;</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>ParmLimLo(x, lower, verbose)</code></td>
+<td>Apply lower bounds recursively</td>
+</tr>
+<tr class="even">
+<td><code>ParmLimHi(x, upper, verbose)</code></td>
+<td>Apply upper bounds recursively</td>
+</tr>
+<tr class="odd">
+<td><code>ParmLimBoth(x, lower, upper, verbose)</code></td>
+<td>Apply lower then upper bounds recursively</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
